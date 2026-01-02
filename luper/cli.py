@@ -7,7 +7,7 @@ import signal
 import sys
 from typing import TYPE_CHECKING
 
-from colorama import Fore, Style
+from colorama import Fore, Style  # type: ignore[import-untyped]
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -98,6 +98,13 @@ Examples:
     )
 
     parser.add_argument(
+        "--no-shell",
+        action="store_true",
+        dest="no_shell",
+        help="Execute commands without shell (safer, no pipes/redirects)",
+    )
+
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -134,6 +141,7 @@ def main(args: list[str] | None = None) -> int:
             stop_on_success=parsed.stop_on_success,
             delay=parsed.delay,
             timeout=parsed.timeout,
+            shell=not parsed.no_shell,
             verbose=not parsed.quiet,
         )
     except ValueError as e:

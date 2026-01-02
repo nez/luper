@@ -13,6 +13,11 @@ class CommandResult:
     stderr: str
     duration: float
 
+    def __post_init__(self) -> None:
+        """Validate fields after initialization."""
+        if self.duration < 0:
+            raise ValueError(f"Duration cannot be negative, got {self.duration}")
+
     @property
     def success(self) -> bool:
         """Return True if command executed successfully (exit code 0)."""
@@ -26,6 +31,15 @@ class IterationResult:
     iteration: int
     results: list[CommandResult] = field(default_factory=list)
     total_duration: float = 0.0
+
+    def __post_init__(self) -> None:
+        """Validate fields after initialization."""
+        if self.iteration < 0:
+            raise ValueError(f"Iteration cannot be negative, got {self.iteration}")
+        if self.total_duration < 0:
+            raise ValueError(
+                f"Total duration cannot be negative, got {self.total_duration}"
+            )
 
     @property
     def all_success(self) -> bool:

@@ -126,6 +126,58 @@ class TestStopConditions:
         assert len(results) == 1
 
 
+class TestShellMode:
+    """Tests for shell execution mode."""
+
+    def test_shell_mode_default(self):
+        runner = Runner(commands=["echo hello"], iterations=1, verbose=False)
+        assert runner.shell is True
+
+    def test_no_shell_mode(self):
+        runner = Runner(
+            commands=["echo hello"], iterations=1, shell=False, verbose=False)
+        results = runner.run()
+        assert len(results) == 1
+        assert results[0].all_success
+
+    def test_shell_features_work_in_shell_mode(self):
+        runner = Runner(
+            commands=["echo hello && echo world"],
+            iterations=1,
+            shell=True,
+            verbose=False,
+        )
+        results = runner.run()
+        assert results[0].all_success
+        assert "hello" in results[0].results[0].stdout
+        assert "world" in results[0].results[0].stdout
+
+
+class TestInterruptibleDelay:
+    """Tests for interruptible delay functionality."""
+
+    def test_stop_interrupts_delay(self):
+        import time
+
+        runner = Runner(
+            commands=["echo test"],
+            delay=10.0,
+            verbose=False,
+        )
+
+        def stop_after_short_delay():
+            time.sleep(0.05)
+            runner.stop()
+
+        threading.Timer(0.05, stop_after_short_delay).start()
+        start = time.time()
+        results = runner.run()
+        elapsed = time.time() - start
+
+        assert len(results) == 1
+        assert elapsed < 1.0
+
+
 class TestVerboseOutput:
     """Tests for verbose output mode."""
 

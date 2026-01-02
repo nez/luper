@@ -44,6 +44,14 @@ class TestParseArgs:
         args = parse_args(["-c", "echo", "-q"])
         assert args.quiet is True
 
+    def test_no_shell_flag(self):
+        args = parse_args(["-c", "echo", "--no-shell"])
+        assert args.no_shell is True
+
+    def test_no_shell_flag_default(self):
+        args = parse_args(["-c", "echo"])
+        assert args.no_shell is False
+
     def test_missing_command_raises(self):
         with pytest.raises(SystemExit):
             parse_args([])

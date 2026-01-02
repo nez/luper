@@ -40,3 +40,12 @@
 - Moved FrameType import to TYPE_CHECKING block for runtime optimization
 - Prefixed unused signal handler arguments with underscore
 - Sorted __all__ exports alphabetically per RUF022
+
+[2026-01-01 22:17:43] Technical debt cleanup: security, type safety, and responsiveness | Archivos: luper/cli.py, luper/runner.py, luper/models.py, tests/test_cli.py, tests/test_runner.py, tests/test_models.py | Estado: ✅ Exitoso
+- Added --no-shell CLI flag for safer command execution without shell features
+- Fixed mypy type warnings: added type: ignore[import-untyped] for colorama imports
+- Made delay interruptible: replaced time.sleep() with threading.Event.wait() for immediate stop() response
+- Replaced _stopped flag and _stop_lock with threading.Event for cleaner thread synchronization
+- Added __post_init__ validation to dataclasses: CommandResult and IterationResult now validate non-negative durations
+- Added 9 new tests: --no-shell parsing, shell mode behavior, interruptible delay, dataclass validation
+- Test suite now has 63 tests with 92% coverage

@@ -5,8 +5,8 @@ import threading
 import time
 from collections.abc import Callable
 
-from colorama import Fore, Style
-from colorama import init as colorama_init
+from colorama import Fore, Style  # type: ignore[import-untyped]
+from colorama import init as colorama_init  # type: ignore[import-untyped]
 
 from luper.executor import execute_command
 from luper.models import CommandResult, IterationResult
@@ -59,8 +59,7 @@ class Runner:
         self.timeout = timeout
         self.shell = shell
         self.verbose = verbose
-        self._stopped = False
-        self._stop_lock = threading.Lock()
+        self._stop_event = threading.Event()
 
     def _validate_inputs(
         self,
@@ -92,8 +91,7 @@ class Runner:
 
     def stop(self) -> None:
         """Signal the runner to stop after the current iteration. Thread-safe."""
-        with self._stop_lock:
-            self._stopped = True
+        self._stop_event.set()
 
     def _print_result(self, result: CommandResult, cmd_index: int) -> None:
         """Print command result to stdout/stderr with color formatting."""
@@ -113,9 +111,8 @@ class Runner:
 
     def _should_stop(self, iteration_result: IterationResult) -> bool:
         """Check if the loop should stop based on conditions. Thread-safe."""
-        with self._stop_lock:
-            if self._stopped:
-                return True
+        if self._stop_event.is_set():
+            return True
         if self.stop_on_error and iteration_result.any_error:
             return True
         if self.stop_on_success and iteration_result.all_success:
@@ -132,8 +129,7 @@ class Runner:
         Returns:
             List of IterationResult for each completed iteration.
         """
-        with self._stop_lock:
-            self._stopped = False
+        self._stop_event.clear()
         results: list[IterationResult] = []
         iteration = 0
 
@@ -172,6 +168,9 @@ class Runner:
             ):
                 if self.verbose:
                     print(f"  Waiting {self.delay}s...")
-                time.sleep(self.delay)
+                if self._stop_event.wait(self.delay):
+                    if self.verbose:
+                        print(f"\n{Style.BRIGHT}Loop stopped.{Style.RESET_ALL}")
+                    break
 
         return results

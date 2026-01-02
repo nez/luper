@@ -49,3 +49,16 @@
 - Added __post_init__ validation to dataclasses: CommandResult and IterationResult now validate non-negative durations
 - Added 9 new tests: --no-shell parsing, shell mode behavior, interruptible delay, dataclass validation
 - Test suite now has 63 tests with 92% coverage
+
+[2026-01-01 22:24:15] Technical debt cleanup: test refactoring and coverage improvements | Archivos: tests/test_runner.py, tests/test_verbose.py, tests/test_cli.py, tests/test_executor.py, swet_logs.db | Estado: ✅ Exitoso
+- Removed orphan swet_logs.db database file (still present after previous removal)
+- Split test_runner.py (244 lines) to comply with 200-line limit
+- Created tests/test_verbose.py (90 lines) for verbose output tests
+- Reduced test_runner.py to 178 lines
+- Added signal handling tests: graceful Ctrl+C stop behavior
+- Added executor tests: permission errors, timeout with output
+- Added verbose test: stop during delay prints message
+- Improved coverage from 92% to 97% (213 statements, 7 uncovered)
+- executor.py and runner.py now at 100% coverage
+- Test suite expanded from 63 to 68 tests
+- Fixed unused import lint error in test_cli.py

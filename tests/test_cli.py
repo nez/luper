@@ -1,5 +1,8 @@
 """Tests for the CLI module."""
 
+import signal
+import threading
+
 import pytest
 
 from luper.cli import main, parse_args
@@ -101,4 +104,34 @@ class TestMain:
             "--until-success",
             "-q",
         ])
+        assert exit_code == 0
+
+
+class TestSignalHandling:
+    """Tests for signal handling in CLI."""
+
+    def test_single_ctrl_c_graceful_stop(self):
+        def send_interrupt():
+            import time
+            time.sleep(0.1)
+            signal.raise_signal(signal.SIGINT)
+
+        thread = threading.Thread(target=send_interrupt)
+        thread.start()
+
+        exit_code = main(["-c", "sleep 10", "--forever", "-q"])
+        thread.join()
+        assert exit_code == 0
+
+    def test_interrupt_returns_zero_on_graceful_stop(self):
+        def send_interrupt():
+            import time
+            time.sleep(0.05)
+            signal.raise_signal(signal.SIGINT)
+
+        thread = threading.Thread(target=send_interrupt)
+        thread.start()
+
+        exit_code = main(["-c", "echo test", "--forever", "-q"])
+        thread.join()
         assert exit_code == 0

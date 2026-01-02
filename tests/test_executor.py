@@ -49,3 +49,18 @@ class TestExecuteCommand:
         assert not result.success
         assert result.return_code == 2
         assert "syntax" in result.stderr.lower()
+
+    def test_permission_denied(self):
+        result = execute_command("/etc/shadow", shell=False)
+        assert not result.success
+        assert result.return_code in (126, 127)
+
+    def test_timeout_with_output(self):
+        result = execute_command(
+            "echo 'partial output' && sleep 10",
+            shell=True,
+            timeout=0.2,
+        )
+        assert not result.success
+        assert result.return_code == 124
+        assert "timed out" in result.stderr.lower()

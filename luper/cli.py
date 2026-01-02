@@ -1,9 +1,11 @@
 """Command-line interface for luper."""
 
+from __future__ import annotations
+
 import argparse
 import signal
 import sys
-import types
+from types import FrameType
 
 from colorama import Fore, Style
 
@@ -79,6 +81,14 @@ Examples:
     )
 
     parser.add_argument(
+        "-t", "--timeout",
+        type=float,
+        default=None,
+        metavar="SECS",
+        help="Timeout in seconds for each command (default: no timeout)",
+    )
+
+    parser.add_argument(
         "-q", "--quiet",
         action="store_true",
         help="Suppress output",
@@ -120,6 +130,7 @@ def main(args: list[str] | None = None) -> int:
             stop_on_error=parsed.stop_on_error,
             stop_on_success=parsed.stop_on_success,
             delay=parsed.delay,
+            timeout=parsed.timeout,
             verbose=not parsed.quiet,
         )
     except ValueError as e:
@@ -129,7 +140,7 @@ def main(args: list[str] | None = None) -> int:
     # Track interrupt state for double Ctrl+C handling
     interrupt_count = 0
 
-    def handle_interrupt(signum: int, frame: types.FrameType | None) -> None:
+    def handle_interrupt(signum: int, frame: FrameType | None) -> None:
         nonlocal interrupt_count
         interrupt_count += 1
 

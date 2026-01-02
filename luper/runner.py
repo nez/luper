@@ -60,6 +60,7 @@ class Runner:
         stop_on_success: bool = False,
         stop_condition: Callable[[IterationResult], bool] | None = None,
         delay: float = 0.0,
+        timeout: float | None = None,
         shell: bool = True,
         verbose: bool = True,
     ):
@@ -74,6 +75,7 @@ class Runner:
             stop_condition: Custom callable that receives IterationResult
                            and returns True to stop.
             delay: Delay in seconds between iterations.
+            timeout: Timeout in seconds for each command (None for no timeout).
             shell: Execute commands through shell.
             verbose: Print output during execution.
 
@@ -96,14 +98,15 @@ class Runner:
         if delay < 0:
             raise ValueError(f"Delay cannot be negative, got {delay}")
 
-        # Warn about conflicting stop conditions
+        # Validate timeout
+        if timeout is not None and timeout <= 0:
+            raise ValueError(f"Timeout must be positive, got {timeout}")
+
+        # Check for conflicting stop conditions
         if stop_on_error and stop_on_success:
-            import warnings
-            warnings.warn(
-                "Both stop_on_error and stop_on_success are True. "
-                "The loop will stop on the first matching condition.",
-                UserWarning,
-                stacklevel=2,
+            raise ValueError(
+                "Cannot use both stop_on_error and stop_on_success. "
+                "Use stop_condition for custom logic."
             )
 
         self.commands = commands
@@ -112,6 +115,7 @@ class Runner:
         self.stop_on_success = stop_on_success
         self.stop_condition = stop_condition
         self.delay = delay
+        self.timeout = timeout
         self.shell = shell
         self.verbose = verbose
         self._stopped = False
@@ -138,7 +142,7 @@ class Runner:
                     shell=True,
                     capture_output=True,
                     text=True,
-                    timeout=None,
+                    timeout=self.timeout,
                 )
             else:
                 # Non-shell mode: parse command and execute directly (safer)
@@ -149,7 +153,7 @@ class Runner:
                     shell=False,
                     capture_output=True,
                     text=True,
-                    timeout=None,
+                    timeout=self.timeout,
                 )
 
             duration = time.time() - start

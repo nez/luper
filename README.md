@@ -13,7 +13,7 @@
 
 ---
 
-A minimal, powerful CLI tool to execute commands in a loop with smart stop conditions. Perfect for polling, retrying, and automation tasks.
+A minimal CLI tool to execute commands in a loop with smart stop conditions. Perfect for polling, retrying, and automation tasks.
 
 ## Installation
 

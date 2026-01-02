@@ -32,7 +32,7 @@ class IterationResult:
 
     @property
     def all_success(self) -> bool:
-        return all(r.success for r in self.results)
+        return len(self.results) > 0 and all(r.success for r in self.results)
 
     @property
     def any_error(self) -> bool:
@@ -139,6 +139,7 @@ class Runner:
         Returns:
             List of IterationResult for each completed iteration.
         """
+        self._stopped = False
         results: list[IterationResult] = []
         iteration = 0
 

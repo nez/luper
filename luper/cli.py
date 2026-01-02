@@ -94,9 +94,11 @@ def main(args: list[str] | None = None) -> int:
     """Main entry point for the CLI."""
     parsed = parse_args(args)
 
+    iterations = None if parsed.forever else parsed.iterations
+
     runner = Runner(
         commands=parsed.commands,
-        iterations=parsed.iterations,
+        iterations=iterations,
         stop_on_error=parsed.stop_on_error,
         stop_on_success=parsed.stop_on_success,
         delay=parsed.delay,

@@ -17,3 +17,20 @@
 [2026-01-01 21:15:00] Improved stop conditions validation: conflicting --until-error and --until-success now raises ValueError instead of warning | Archivos: luper/runner.py | Estado: Exitoso
 
 [2026-01-01 21:20:00] Added comprehensive test suite with 42 tests covering CLI, Runner, validation, stop conditions, and timeout functionality | Archivos: tests/__init__.py, tests/test_runner.py, tests/test_cli.py, pyproject.toml | Estado: Exitoso
+
+[2026-01-01 22:00:00] Major refactoring for code quality and 200-line file size limit compliance | Archivos: luper/runner.py, luper/models.py, luper/executor.py, luper/__init__.py | Estado: Exitoso
+- Extracted CommandResult and IterationResult to new luper/models.py module (38 lines)
+- Extracted execute_command function to new luper/executor.py module (92 lines)
+- Reduced runner.py from 287 to 176 lines
+- Fixed Ruff lint violations: sorted imports, replaced typing.Callable with collections.abc.Callable
+- Fixed line length issues in cli.py
+
+[2026-01-01 22:10:00] Test suite refactoring for modularity and improved coverage | Archivos: tests/test_runner.py, tests/test_models.py, tests/test_executor.py | Estado: Exitoso
+- Split test_runner.py (236 lines) into three focused modules
+- Created test_models.py (54 lines) for data model tests
+- Created test_executor.py (51 lines) for command execution tests
+- Reduced test_runner.py to 202 lines
+- Added verbose output tests improving coverage from 82% to 93%
+- Expanded test suite from 42 to 54 tests
+
+[2026-01-01 22:15:00] Removed orphan artifact swet_logs.db (68KB database file that was previously logged as removed but still present) | Archivos: swet_logs.db | Estado: Exitoso

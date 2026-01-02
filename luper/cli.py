@@ -146,7 +146,7 @@ def main(args: list[str] | None = None) -> int:
 
         if interrupt_count == 1:
             # First Ctrl+C: graceful stop
-            print(f"\n{Fore.YELLOW}Interrupted, stopping after current iteration...{Style.RESET_ALL}")
+            print(f"\n{Fore.YELLOW}Interrupted, stopping...{Style.RESET_ALL}")
             print(f"{Fore.YELLOW}Press Ctrl+C again to force exit.{Style.RESET_ALL}")
             runner.stop()
         else:

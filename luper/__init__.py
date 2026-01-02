@@ -2,6 +2,14 @@
 
 __version__ = "0.1.0"
 
-from luper.runner import CommandResult, IterationResult, Runner
+from luper.executor import execute_command
+from luper.models import CommandResult, IterationResult
+from luper.runner import Runner
 
-__all__ = ["CommandResult", "IterationResult", "Runner", "__version__"]
+__all__ = [
+    "CommandResult",
+    "IterationResult",
+    "Runner",
+    "execute_command",
+    "__version__",
+]

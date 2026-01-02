@@ -1,59 +1,10 @@
 """Tests for the Runner class."""
 
+import threading
+
 import pytest
 
-from luper.runner import CommandResult, IterationResult, Runner
-
-
-class TestCommandResult:
-    """Tests for CommandResult dataclass."""
-
-    def test_success_with_zero_return_code(self):
-        result = CommandResult(
-            command="echo hello",
-            return_code=0,
-            stdout="hello\n",
-            stderr="",
-            duration=0.1,
-        )
-        assert result.success is True
-
-    def test_failure_with_nonzero_return_code(self):
-        result = CommandResult(
-            command="exit 1",
-            return_code=1,
-            stdout="",
-            stderr="error",
-            duration=0.1,
-        )
-        assert result.success is False
-
-
-class TestIterationResult:
-    """Tests for IterationResult dataclass."""
-
-    def test_all_success_with_successful_commands(self):
-        result = IterationResult(iteration=0)
-        result.results = [
-            CommandResult("echo a", 0, "a", "", 0.1),
-            CommandResult("echo b", 0, "b", "", 0.1),
-        ]
-        assert result.all_success is True
-        assert result.any_error is False
-
-    def test_all_success_with_failed_command(self):
-        result = IterationResult(iteration=0)
-        result.results = [
-            CommandResult("echo a", 0, "a", "", 0.1),
-            CommandResult("exit 1", 1, "", "error", 0.1),
-        ]
-        assert result.all_success is False
-        assert result.any_error is True
-
-    def test_empty_results(self):
-        result = IterationResult(iteration=0)
-        assert result.all_success is False
-        assert result.any_error is False
+from luper.runner import Runner
 
 
 class TestRunnerValidation:
@@ -132,44 +83,19 @@ class TestRunnerExecution:
         for i, result in enumerate(results):
             assert result.iteration == i
 
-    def test_command_not_found(self):
-        runner = Runner(
-            commands=["nonexistent_command_xyz"],
-            iterations=1,
-            verbose=False,
-            shell=False,
-        )
-        results = runner.run()
-
-        assert len(results) == 1
-        assert results[0].any_error
-        assert results[0].results[0].return_code == 127
-
 
 class TestStopConditions:
     """Tests for stop conditions."""
 
     def test_stop_on_error(self):
         runner = Runner(
-            commands=["exit 1"],
-            iterations=5,
-            stop_on_error=True,
-            verbose=False,
-        )
-        results = runner.run()
-
-        assert len(results) == 1
+            commands=["exit 1"], iterations=5, stop_on_error=True, verbose=False)
+        assert len(runner.run()) == 1
 
     def test_stop_on_success(self):
         runner = Runner(
-            commands=["echo ok"],
-            iterations=5,
-            stop_on_success=True,
-            verbose=False,
-        )
-        results = runner.run()
-
-        assert len(results) == 1
+            commands=["echo ok"], iterations=5, stop_on_success=True, verbose=False)
+        assert len(runner.run()) == 1
 
     def test_custom_stop_condition(self):
         counter = {"count": 0}
@@ -184,12 +110,9 @@ class TestStopConditions:
             verbose=False,
         )
         results = runner.run()
-
         assert len(results) == 2
 
     def test_manual_stop(self):
-        import threading
-
         runner = Runner(
             commands=["sleep 0.2"],
             verbose=False,
@@ -198,39 +121,72 @@ class TestStopConditions:
         def delayed_stop():
             runner.stop()
 
-        # Start stop while command is running
         threading.Timer(0.05, delayed_stop).start()
-
         results = runner.run()
-
-        # Should stop after first iteration completes
         assert len(results) == 1
 
 
-class TestTimeout:
-    """Tests for command timeout."""
+class TestVerboseOutput:
+    """Tests for verbose output mode."""
 
-    def test_command_timeout(self):
+    def test_verbose_output_prints_iteration(self, capsys):
+        runner = Runner(commands=["echo test"], iterations=1, verbose=True)
+        runner.run()
+        captured = capsys.readouterr()
+        assert "Iteration 1/1" in captured.out
+
+    def test_verbose_output_prints_success(self, capsys):
+        runner = Runner(commands=["echo ok"], iterations=1, verbose=True)
+        runner.run()
+        captured = capsys.readouterr()
+        assert "✓" in captured.out
+        assert "ok" in captured.out
+
+    def test_verbose_output_prints_failure(self, capsys):
+        runner = Runner(commands=["exit 1"], iterations=1, verbose=True)
+        runner.run()
+        captured = capsys.readouterr()
+        assert "✗" in captured.out
+
+    def test_verbose_output_prints_stderr(self, capsys):
         runner = Runner(
-            commands=["sleep 10"],
+            commands=["python -c \"import sys; sys.stderr.write('error\\n')\""],
             iterations=1,
-            timeout=0.1,
-            verbose=False,
+            verbose=True,
         )
-        results = runner.run()
+        runner.run()
+        captured = capsys.readouterr()
+        assert "error" in captured.err
 
-        assert len(results) == 1
-        assert results[0].any_error
-        assert results[0].results[0].return_code == 124
-
-    def test_command_within_timeout(self):
+    def test_verbose_output_with_stop(self, capsys):
         runner = Runner(
-            commands=["echo fast"],
-            iterations=1,
-            timeout=5.0,
-            verbose=False,
+            commands=["echo ok"],
+            iterations=5,
+            stop_on_success=True,
+            verbose=True,
         )
-        results = runner.run()
+        runner.run()
+        captured = capsys.readouterr()
+        assert "Loop stopped." in captured.out
 
-        assert len(results) == 1
-        assert results[0].all_success
+    def test_verbose_output_with_delay(self, capsys):
+        runner = Runner(
+            commands=["echo test"],
+            iterations=2,
+            delay=0.01,
+            verbose=True,
+        )
+        runner.run()
+        captured = capsys.readouterr()
+        assert "Waiting" in captured.out
+
+    def test_verbose_infinite_iterations_display(self, capsys):
+        runner = Runner(
+            commands=["echo ok"],
+            iterations=None,
+            stop_on_success=True,
+            verbose=True,
+        )
+        runner.run()
+        captured = capsys.readouterr()
+        assert "Iteration 1\n" in captured.out or "Iteration 1" in captured.out

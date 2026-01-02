@@ -10,6 +10,6 @@ __all__ = [
     "CommandResult",
     "IterationResult",
     "Runner",
-    "execute_command",
     "__version__",
+    "execute_command",
 ]

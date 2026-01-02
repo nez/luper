@@ -65,10 +65,13 @@ def execute_command(
         )
     except subprocess.TimeoutExpired as e:
         duration = time.time() - start
+        stdout = e.stdout or ""
+        if isinstance(stdout, bytes):
+            stdout = stdout.decode(errors="replace")
         return CommandResult(
             command=command,
             return_code=124,
-            stdout=e.stdout or "",
+            stdout=stdout,
             stderr=f"Command timed out: {e}",
             duration=duration,
         )

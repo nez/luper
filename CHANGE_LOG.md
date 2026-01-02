@@ -34,3 +34,9 @@
 - Expanded test suite from 42 to 54 tests
 
 [2026-01-01 22:15:00] Removed orphan artifact swet_logs.db (68KB database file that was previously logged as removed but still present) | Archivos: swet_logs.db | Estado: Exitoso
+
+[2026-01-01 22:20:00] Technical debt cleanup: type safety and lint fixes | Archivos: luper/executor.py, luper/cli.py, luper/__init__.py | Estado: ✅ Exitoso
+- Fixed mypy type error: TimeoutExpired.stdout can be bytes, now properly decoded
+- Moved FrameType import to TYPE_CHECKING block for runtime optimization
+- Prefixed unused signal handler arguments with underscore
+- Sorted __all__ exports alphabetically per RUF022

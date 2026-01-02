@@ -5,9 +5,12 @@ from __future__ import annotations
 import argparse
 import signal
 import sys
-from types import FrameType
+from typing import TYPE_CHECKING
 
 from colorama import Fore, Style
+
+if TYPE_CHECKING:
+    from types import FrameType
 
 from luper import __version__
 from luper.runner import Runner
@@ -140,7 +143,7 @@ def main(args: list[str] | None = None) -> int:
     # Track interrupt state for double Ctrl+C handling
     interrupt_count = 0
 
-    def handle_interrupt(signum: int, frame: FrameType | None) -> None:
+    def handle_interrupt(_signum: int, _frame: FrameType | None) -> None:
         nonlocal interrupt_count
         interrupt_count += 1
 

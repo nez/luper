@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 keywords = ["cli", "loop", "command", "automation"]
+dependencies = [
+    "colorama>=0.4.6",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",

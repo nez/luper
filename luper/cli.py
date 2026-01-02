@@ -3,6 +3,9 @@
 import argparse
 import signal
 import sys
+import types
+
+from colorama import Fore, Style
 
 from luper import __version__
 from luper.runner import Runner
@@ -91,36 +94,80 @@ Examples:
 
 
 def main(args: list[str] | None = None) -> int:
-    """Main entry point for the CLI."""
-    parsed = parse_args(args)
+    """
+    Main entry point for the CLI.
+
+    Returns:
+        Exit code: 0 for success, non-zero for errors.
+        - 0: All commands succeeded or no errors in last iteration
+        - 1: Commands failed (generic error)
+        - 2: Invalid arguments or configuration
+        - 130: Interrupted by user (Ctrl+C)
+    """
+    try:
+        parsed = parse_args(args)
+    except SystemExit as e:
+        # argparse exits with code 2 for invalid arguments
+        return e.code if isinstance(e.code, int) else 2
 
     iterations = None if parsed.forever else parsed.iterations
 
-    runner = Runner(
-        commands=parsed.commands,
-        iterations=iterations,
-        stop_on_error=parsed.stop_on_error,
-        stop_on_success=parsed.stop_on_success,
-        delay=parsed.delay,
-        verbose=not parsed.quiet,
-    )
+    # Validate CLI arguments
+    try:
+        runner = Runner(
+            commands=parsed.commands,
+            iterations=iterations,
+            stop_on_error=parsed.stop_on_error,
+            stop_on_success=parsed.stop_on_success,
+            delay=parsed.delay,
+            verbose=not parsed.quiet,
+        )
+    except ValueError as e:
+        print(f"{Fore.RED}Error:{Style.RESET_ALL} {e}", file=sys.stderr)
+        return 2
 
-    def handle_interrupt(signum: int, frame: object) -> None:
-        print("\n\033[33mInterrupted, stopping after current iteration...\033[0m")
-        runner.stop()
+    # Track interrupt state for double Ctrl+C handling
+    interrupt_count = 0
 
-    signal.signal(signal.SIGINT, handle_interrupt)
+    def handle_interrupt(signum: int, frame: types.FrameType | None) -> None:
+        nonlocal interrupt_count
+        interrupt_count += 1
+
+        if interrupt_count == 1:
+            # First Ctrl+C: graceful stop
+            print(f"\n{Fore.YELLOW}Interrupted, stopping after current iteration...{Style.RESET_ALL}")
+            print(f"{Fore.YELLOW}Press Ctrl+C again to force exit.{Style.RESET_ALL}")
+            runner.stop()
+        else:
+            # Second Ctrl+C: force exit
+            print(f"\n{Fore.RED}Force interrupted!{Style.RESET_ALL}")
+            sys.exit(130)
+
+    # Set up signal handler
+    old_handler = signal.signal(signal.SIGINT, handle_interrupt)
 
     try:
         results = runner.run()
     except KeyboardInterrupt:
-        print("\n\033[33mForce interrupted.\033[0m")
+        # This should not happen due to signal handler, but keep as fallback
+        print(f"\n{Fore.YELLOW}Interrupted.{Style.RESET_ALL}")
         return 130
+    finally:
+        # Restore original signal handler
+        signal.signal(signal.SIGINT, old_handler)
 
-    if results:
-        last = results[-1]
-        if last.any_error:
-            return 1
+    # Return exit code based on results
+    if not results:
+        # No iterations completed (shouldn't happen normally)
+        return 0
+
+    # Check the last iteration for errors
+    last = results[-1]
+    if last.any_error:
+        # Return the exit code of the first failed command
+        for cmd_result in last.results:
+            if not cmd_result.success:
+                return cmd_result.return_code
 
     return 0
 
